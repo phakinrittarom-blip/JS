@@ -1,0 +1,47 @@
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- สร้าง RemoteFunction สำหรับสื่อสารระหว่าง Client และ Server
+local aiRemote = Instance.new("RemoteFunction")
+aiRemote.Name = "ASK_LEO_AI"
+aiRemote.Parent = ReplicatedStorage
+
+-- ใส่ API Key ของคุณที่นี่ (เช่น OpenAI API Key)
+local API_KEY = "YOUR_OPENAI_API_KEY_HERE"
+local API_URL = "https://api.openai.com/v1/chat/completions"
+
+aiRemote.OnServerInvoke = function(player, userPrompt)
+	if not userPrompt or userPrompt == "" then return "กรุณาพิมพ์คำถามครับ" end
+
+	local headers = {
+		["Content-Type"] = "application/json",
+		["Authorization"] = "Bearer " .. API_KEY
+	}
+
+	local body = {
+		model = "gpt-3.5-turbo", -- หรือ model ที่คุณใช้อยู่
+		messages = {
+			{role = "system", content = "คุณคือ AI ชื่อ 'ลีโอ' คอยตอบคำถามผู้เล่นในเกม Roblox ตอบอย่างเป็นกันเองและสุภาพ"},
+			{role = "user", content = userPrompt}
+		},
+		max_tokens = 300
+	}
+
+	local success, response = pcall(function()
+		return HttpService:RequestAsync({
+			Url = API_URL,
+			Method = "POST",
+			Headers = headers,
+			Body = HttpService:JSONEncode(body)
+		})
+	end)
+
+	if success and response.Success then
+		local data = HttpService:JSONDecode(response.Body)
+		if data.choices and data.choices[1] and data.choices[1].message then
+			return data.choices[1].message.content
+		end
+	end
+
+	return "ขออภัยครับ เกิดข้อผิดพลาดในการเชื่อมต่อกับ AI"
+end
